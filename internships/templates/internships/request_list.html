@@ -19,6 +19,7 @@
                     <th>Student</th>
                     <th>Company</th>
                     <th>Position</th>
+                    <th>Period</th>
                     <th>Submitted</th>
                     <th>Status</th>
                     {% if can_review %}<th class="text-end">Review</th>{% endif %}
@@ -32,6 +33,7 @@
                         <div class="small text-muted">{{ item.student.student_id|default:"" }}</div></td>
                     <td>{{ item.company_name }}</td>
                     <td>{{ item.position }}</td>
+                    <td class="small">{{ item.start_date|date:"d M Y" }} to {{ item.end_date|date:"d M Y" }}</td>
                     <td>{{ item.created_at|date:"d M Y" }}</td>
                     <td>
                         {% if item.status == 'APPROVED' %}
@@ -61,7 +63,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="{% if can_review %}7{% else %}6{% endif %}" class="text-center text-muted py-4">
+                    <td colspan="{% if can_review %}8{% else %}7{% endif %}" class="text-center text-muted py-4">
                         No internship requests yet.
                     </td>
                 </tr>

@@ -1,5 +1,7 @@
 # accounts/tests.py
 
+import datetime
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -185,5 +187,6 @@ class DynamicDashboardTests(TestCase):
 
     def test_pending_requests_appear_in_review_queue(self):
         from internships.models import InternshipRequest
-        InternshipRequest.objects.create(student=self.student, company_name='Zeta Corp', position='Tester')
+        InternshipRequest.objects.create(student=self.student, company_name='Zeta Corp', position='Tester',
+            start_date=datetime.date(2027, 1, 10), end_date=datetime.date(2027, 4, 10))
         self.assertContains(self.dash('lec'), 'Zeta Corp')

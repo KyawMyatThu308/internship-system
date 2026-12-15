@@ -4,11 +4,14 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
+import datetime
 
 from .models import InternshipRequest
 
 User = get_user_model()
 PW = 'S3curePass!x'
+START = datetime.date(2027, 1, 10)
+END = datetime.date(2027, 4, 10)
 
 
 class InternshipRequestTests(TestCase):
@@ -24,8 +27,8 @@ class InternshipRequestTests(TestCase):
         self.lec = User.objects.create_user(username='lec', password=PW)
         self.lec.groups.add(lecturer_g)
         self.admin = User.objects.create_superuser(username='adm', password=PW)
-        self.req1 = InternshipRequest.objects.create(student=self.s1, company_name='Acme', position='Dev')
-        self.req2 = InternshipRequest.objects.create(student=self.s2, company_name='Beta', position='QA')
+        self.req1 = InternshipRequest.objects.create(student=self.s1, company_name='Acme', position='Dev', start_date=START, end_date=END)
+        self.req2 = InternshipRequest.objects.create(student=self.s2, company_name='Beta', position='QA', start_date=START, end_date=END)
 
     def test_anonymous_redirected_to_login(self):
         response = self.client.get(reverse('request_list'))
@@ -34,7 +37,7 @@ class InternshipRequestTests(TestCase):
 
     def test_student_creates_request_and_it_starts_pending(self):
         self.client.login(username='s1', password=PW)
-        response = self.client.post(reverse('request_create'), {'company_name': 'Gamma', 'position': 'Intern'})
+        response = self.client.post(reverse('request_create'), {'company_name': 'Gamma', 'position': 'Intern', 'start_date': '2027-02-01', 'end_date': '2027-05-01'})
         self.assertRedirects(response, reverse('request_list'))
         created = InternshipRequest.objects.get(company_name='Gamma')
         self.assertEqual(created.student, self.s1)
@@ -88,3 +91,11 @@ class InternshipRequestTests(TestCase):
         response = self.client.get('/admin/internships/internshiprequest/')
         self.assertContains(response, 'Acme')
         self.assertContains(response, 'Beta')
+
+    def test_form_rejects_end_date_before_start_date(self):
+        self.client.login(username='s1', password=PW)
+        response = self.client.post(reverse('request_create'), {
+            'company_name': 'Delta', 'position': 'Intern',
+            'start_date': '2027-05-01', 'end_date': '2027-02-01'})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(InternshipRequest.objects.filter(company_name='Delta').exists())
