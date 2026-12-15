@@ -43,9 +43,26 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+
+    # 3rd Party Packages
+    'rest_framework',
+
+    # Local Applications
     'accounts',  # Register Accounts App
     'internships',
 ]
+
+# Django REST Framework: the API requires a login.
+# Session auth is used by the browser (Browsable API); Basic auth lets Postman log in.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.BasicAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
 
 AUTH_USER_MODEL = 'accounts.CustomUser'  # Point to Custom User Model
 
