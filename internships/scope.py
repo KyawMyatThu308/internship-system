@@ -13,7 +13,7 @@ def sees_all_requests(user):
 
 def requests_visible_to(user):
     """Students (and anyone without a staff role) only see their own requests."""
-    queryset = InternshipRequest.objects.select_related('student', 'reviewed_by')
+    queryset = InternshipRequest.objects.select_related('student', 'reviewed_by').prefetch_related('student__groups')
     if sees_all_requests(user):
         return queryset
     return queryset.filter(student=user)

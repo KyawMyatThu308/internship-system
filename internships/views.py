@@ -2,7 +2,7 @@
 # Part 4: the API refactored with DRF Generic Views.
 
 from rest_framework import generics
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from .models import InternshipRequest
 from .permissions import OwnerWhilePendingOrStaff
@@ -17,7 +17,18 @@ class InternshipRequestListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         # Students see only their own requests; lecturers and admins see all.
-        return requests_visible_to(self.request.user)
+        queryset = requests_visible_to(self.request.user)
+
+        # Challenge B: filter by status, e.g. /api/v1/internships/?status=APPROVED
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            wanted = status_param.strip().upper()
+            allowed = [value for value, _label in InternshipRequest.STATUS_CHOICES]
+            if wanted not in allowed:
+                raise ValidationError(
+                    {'status': f"Invalid status '{status_param}'. Choose one of: {', '.join(allowed)}."})
+            queryset = queryset.filter(status=wanted)
+        return queryset
 
     def perform_create(self, serializer):
         if not can_create_request(self.request.user):

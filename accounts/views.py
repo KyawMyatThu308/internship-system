@@ -10,7 +10,7 @@ from django.core.exceptions import PermissionDenied
 from internships.models import InternshipRequest
 
 from .forms import CustomUserCreationForm
-from .roles import has_group, is_admin_role
+from .roles import get_user_roles, has_group, is_admin_role
 
 
 def user_login(request):
@@ -80,14 +80,6 @@ def lecturer_dashboard(request):
     if not (request.user.groups.filter(name='Lecturer').exists() or request.user.is_superuser):
         raise PermissionDenied  # Triggers 403 Forbidden Response
     return render(request, 'accounts/lecturer_dashboard.html')
-
-
-def get_user_roles(user):
-    """Return the list of role names for a user (group names, plus Superuser)."""
-    roles = list(user.groups.values_list('name', flat=True))
-    if user.is_superuser and 'Admin' not in roles:
-        roles.append('Superuser')
-    return roles
 
 
 @login_required

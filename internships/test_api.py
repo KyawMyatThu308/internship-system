@@ -181,3 +181,113 @@ class GenericViewsTests(ApiTestBase):
         self.r1.save()
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.delete(self.detail(self.r1)).status_code, 204)
+
+
+class ChallengeATests(ApiTestBase):
+    """Challenge A: nested student output (username, email, role)."""
+
+    def test_student_is_nested_object_not_an_id(self):
+        self.s1.email = 's1@example.com'
+        self.s1.save()
+        self.client.force_authenticate(self.s1)
+        item = self.client.get('/api/v1/internships/').data[0]
+        self.assertEqual(item['student'], {'username': 's1', 'email': 's1@example.com', 'role': 'Student'})
+
+    def test_role_for_lecturer_owner(self):
+        InternshipRequest.objects.create(student=self.lec, company_name='L', position='P',
+                                         start_date=START, end_date=END)
+        self.client.force_authenticate(self.admin)
+        roles = {r['student']['username']: r['student']['role'] for r in self.client.get('/api/v1/internships/').data}
+        self.assertEqual(roles['lec'], 'Lecturer')
+
+    def test_nested_student_cannot_be_written(self):
+        self.client.force_authenticate(self.s1)
+        payload = dict(PAYLOAD, student={'username': 's2', 'email': 'x@y.z', 'role': 'Admin'})
+        response = self.client.post('/api/v1/internships/', payload, format='json')
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data['student']['username'], 's1')
+
+    def test_no_extra_queries_per_row(self):
+        for i in range(5):
+            InternshipRequest.objects.create(student=self.s1, company_name=f'C{i}', position='P',
+                                             start_date=START, end_date=END)
+        self.client.force_authenticate(self.admin)
+        with self.assertNumQueries(3):   # session/user lookup excluded by force_authenticate
+            self.client.get('/api/v1/internships/')
+
+
+class ChallengeBTests(ApiTestBase):
+    """Challenge B: ?status= filter."""
+
+    def setUp(self):
+        super().setUp()
+        self.r2.status = 'APPROVED'
+        self.r2.save()
+        self.client.force_authenticate(self.admin)
+
+    def ids(self, query):
+        return sorted(r['id'] for r in self.client.get('/api/v1/internships/' + query).data)
+
+    def test_filter_approved(self):
+        self.assertEqual(self.ids('?status=APPROVED'), [self.r2.id])
+
+    def test_filter_pending(self):
+        self.assertEqual(self.ids('?status=PENDING'), [self.r1.id])
+
+    def test_filter_is_case_insensitive(self):
+        self.assertEqual(self.ids('?status=approved'), [self.r2.id])
+
+    def test_no_filter_returns_all(self):
+        self.assertEqual(self.ids(''), sorted([self.r1.id, self.r2.id]))
+
+    def test_filter_with_no_match_returns_empty_list(self):
+        self.assertEqual(self.ids('?status=REJECTED'), [])
+
+    def test_invalid_status_returns_400(self):
+        response = self.client.get('/api/v1/internships/?status=BANANA')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('status', response.data)
+
+    def test_filter_respects_student_scope(self):
+        self.client.force_authenticate(self.s1)
+        self.assertEqual(self.ids('?status=APPROVED'), [])   # the approved one belongs to s2
+
+
+class ChallengeCTests(ApiTestBase):
+    """Challenge C: start_date must be strictly earlier than end_date."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_authenticate(self.s1)
+
+    def post(self, start, end):
+        return self.client.post('/api/v1/internships/', dict(PAYLOAD, start_date=start, end_date=end), format='json')
+
+    def test_start_before_end_is_ok(self):
+        self.assertEqual(self.post('2027-03-01', '2027-06-01').status_code, 201)
+
+    def test_start_after_end_is_400(self):
+        response = self.post('2027-06-01', '2027-03-01')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('end_date', response.data)
+
+    def test_same_day_is_400(self):
+        self.assertEqual(self.post('2027-03-01', '2027-03-01').status_code, 400)
+
+    def test_nothing_saved_when_invalid(self):
+        before = InternshipRequest.objects.count()
+        self.post('2027-06-01', '2027-03-01')
+        self.assertEqual(InternshipRequest.objects.count(), before)
+
+    def test_put_with_bad_dates_is_400(self):
+        body = dict(PAYLOAD, start_date='2027-06-01', end_date='2027-03-01')
+        self.assertEqual(self.client.put(f'/api/v1/internships/{self.r1.pk}/', body, format='json').status_code, 400)
+
+    def test_patch_one_date_is_checked_against_saved_date(self):
+        # saved range is 2027-01-10 .. 2027-04-10; moving start to 2027-05-01 breaks the rule
+        response = self.client.patch(f'/api/v1/internships/{self.r1.pk}/', {'start_date': '2027-05-01'}, format='json')
+        self.assertEqual(response.status_code, 400)
+
+    def test_patch_valid_single_date_is_ok(self):
+        response = self.client.patch(f'/api/v1/internships/{self.r1.pk}/', {'end_date': '2027-08-01'}, format='json')
+        self.assertEqual(response.status_code, 200)
