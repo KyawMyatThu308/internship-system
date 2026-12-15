@@ -7,7 +7,102 @@
     <h1 class="display-6 fw-bold text-primary">Dashboard</h1>
     <p class="fs-5 text-secondary mb-0">
         Hello, <strong>{{ user.get_full_name|default:user.username }}</strong>. You are logged in.
+        {% for group in user.groups.all %}
+            <span class="badge bg-success">{{ group.name }}</span>
+        {% endfor %}
+        {% if user.is_superuser %}<span class="badge bg-danger">Superuser</span>{% endif %}
     </p>
+</div>
+
+<div class="row g-4 mb-4">
+
+    {# ---------- Student widget ---------- #}
+    {% if show_student %}
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-success text-white fw-bold">My Requests</div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col"><div class="fs-3 fw-bold">{{ my_counts.total }}</div><div class="small text-muted">Total</div></div>
+                    <div class="col"><div class="fs-3 fw-bold text-warning">{{ my_counts.pending }}</div><div class="small text-muted">Pending</div></div>
+                    <div class="col"><div class="fs-3 fw-bold text-success">{{ my_counts.approved }}</div><div class="small text-muted">Approved</div></div>
+                    <div class="col"><div class="fs-3 fw-bold text-danger">{{ my_counts.rejected }}</div><div class="small text-muted">Rejected</div></div>
+                </div>
+                <ul class="list-group list-group-flush mb-3">
+                    {% for item in my_requests %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>{{ item.position }} <span class="text-muted">@ {{ item.company_name }}</span></span>
+                        {% if item.status == 'APPROVED' %}<span class="badge bg-success">Approved</span>
+                        {% elif item.status == 'REJECTED' %}<span class="badge bg-danger">Rejected</span>
+                        {% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted px-0">You have not submitted any requests yet.</li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'request_create' %}" class="btn btn-success btn-sm">+ New Request</a>
+                <a href="{% url 'request_list' %}" class="btn btn-outline-secondary btn-sm">View all</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# ---------- Lecturer widget ---------- #}
+    {% if show_lecturer %}
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-primary text-white fw-bold">Review Queue</div>
+            <div class="card-body">
+                <p class="mb-3"><span class="fs-3 fw-bold text-warning">{{ pending_count }}</span>
+                    <span class="text-muted">request{{ pending_count|pluralize }} waiting for review</span></p>
+                <ul class="list-group list-group-flush mb-3">
+                    {% for item in pending_requests %}
+                    <li class="list-group-item px-0">
+                        <strong>{{ item.student.get_full_name|default:item.student.username }}</strong>:
+                        {{ item.position }} <span class="text-muted">@ {{ item.company_name }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-muted px-0">No pending requests. All caught up.</li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'request_list' %}" class="btn btn-primary btn-sm">Open Review Queue</a>
+                <a href="{% url 'lecturer_dashboard' %}" class="btn btn-outline-secondary btn-sm">Lecturer page</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# ---------- Admin widget ---------- #}
+    {% if show_admin %}
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-danger text-white fw-bold">User Controls</div>
+            <div class="card-body">
+                <p class="mb-2"><span class="fs-3 fw-bold">{{ user_total }}</span>
+                    <span class="text-muted">registered users</span>
+                    &middot; <span class="fw-bold">{{ request_total }}</span>
+                    <span class="text-muted">internship request{{ request_total|pluralize }}</span></p>
+                <ul class="list-group list-group-flush mb-3">
+                    {% for name, count in group_counts %}
+                    <li class="list-group-item d-flex justify-content-between px-0">
+                        <span>{{ name }} role</span><span class="badge bg-secondary">{{ count }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'admin:accounts_customuser_changelist' %}" class="btn btn-danger btn-sm">Manage Users</a>
+                <a href="{% url 'admin:auth_group_changelist' %}" class="btn btn-outline-danger btn-sm">Manage Roles</a>
+                <a href="{% url 'admin:internships_internshiprequest_changelist' %}" class="btn btn-outline-secondary btn-sm">All Requests</a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# ---------- No role ---------- #}
+    {% if not show_student and not show_lecturer and not show_admin %}
+    <div class="col-12">
+        <div class="alert alert-info mb-0">No role has been assigned to your account yet. Please contact an administrator.</div>
+    </div>
+    {% endif %}
 </div>
 
 <div class="card shadow-sm border-0">
@@ -17,14 +112,6 @@
         <li class="list-group-item"><strong>Email:</strong> {{ user.email|default:"-" }}</li>
         <li class="list-group-item"><strong>Student ID:</strong> {{ user.student_id|default:"-" }}</li>
         <li class="list-group-item"><strong>Faculty:</strong> {{ user.faculty|default:"-" }}</li>
-        <li class="list-group-item">
-            <strong>Role(s):</strong>
-            {% for group in user.groups.all %}
-                <span class="badge bg-success">{{ group.name }}</span>
-            {% empty %}
-                {% if user.is_superuser %}<span class="badge bg-danger">Superuser</span>{% else %}<span class="text-muted">No role assigned</span>{% endif %}
-            {% endfor %}
-        </li>
     </ul>
 </div>
 {% endblock %}

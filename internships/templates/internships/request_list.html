@@ -1,0 +1,73 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}{{ title }} - Smart Internship System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold text-dark mb-0">{{ title }}</h2>
+    {% if can_create %}
+        <a href="{% url 'request_create' %}" class="btn btn-primary">+ New Request</a>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Company</th>
+                    <th>Position</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    {% if can_review %}<th class="text-end">Review</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in requests %}
+                <tr>
+                    <td>{{ item.pk }}</td>
+                    <td>{{ item.student.get_full_name|default:item.student.username }}
+                        <div class="small text-muted">{{ item.student.student_id|default:"" }}</div></td>
+                    <td>{{ item.company_name }}</td>
+                    <td>{{ item.position }}</td>
+                    <td>{{ item.created_at|date:"d M Y" }}</td>
+                    <td>
+                        {% if item.status == 'APPROVED' %}
+                            <span class="badge bg-success">Approved</span>
+                        {% elif item.status == 'REJECTED' %}
+                            <span class="badge bg-danger">Rejected</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        {% endif %}
+                        {% if item.reviewed_by %}
+                            <div class="small text-muted">by {{ item.reviewed_by.username }}</div>
+                        {% endif %}
+                    </td>
+                    {% if can_review %}
+                    <td class="text-end">
+                        {% if item.status == 'PENDING' %}
+                        <form method="POST" action="{% url 'request_review' item.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button name="action" value="approve" class="btn btn-sm btn-success">Approve</button>
+                            <button name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+                        </form>
+                        {% else %}
+                            <span class="text-muted small">Reviewed</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if can_review %}7{% else %}6{% endif %}" class="text-center text-muted py-4">
+                        No internship requests yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

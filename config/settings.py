@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'accounts',  # Register Accounts App
+    'internships',
 ]
 
 AUTH_USER_MODEL = 'accounts.CustomUser'  # Point to Custom User Model
