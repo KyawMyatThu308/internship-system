@@ -8,5 +8,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', RedirectView.as_view(pattern_name='dashboard', permanent=False)),
     path('', include('accounts.urls')),
-    path('internships/', include('internships.urls')),
+    path('', include('internships.urls')),
+    path('api-auth/', include('rest_framework.urls')),  # DRF Browsable API login
 ]
