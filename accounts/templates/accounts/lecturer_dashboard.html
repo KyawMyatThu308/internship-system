@@ -1,0 +1,18 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Lecturer Dashboard - Smart Internship System{% endblock %}
+
+{% block content %}
+<div class="p-4 mb-4 bg-white rounded-3 shadow-sm border">
+    <h1 class="display-6 fw-bold text-success">Lecturer Dashboard</h1>
+    <p class="fs-5 text-secondary mb-0">
+        Reviewer area for departmental internship requests. Only members of the
+        <strong>Lecturer</strong> group (and superusers) can see this page.
+    </p>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-bold">Review Queue</div>
+    <div class="card-body text-muted">No internship requests are waiting for review.</div>
+</div>
+{% endblock %}

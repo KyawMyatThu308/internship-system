@@ -1,0 +1,20 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}403 Access Denied{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white py-3">
+                <h4 class="mb-0 fw-bold">403 Forbidden: Access Denied</h4>
+            </div>
+            <div class="card-body p-4">
+                <p class="fs-5 mb-2">You do not have permission to view this page.</p>
+                <p class="text-muted">This area is restricted to users with the required role.</p>
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-primary">Back to Dashboard</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

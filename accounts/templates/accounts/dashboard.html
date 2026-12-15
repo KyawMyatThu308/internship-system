@@ -1,0 +1,30 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Dashboard - Smart Internship System{% endblock %}
+
+{% block content %}
+<div class="p-4 mb-4 bg-white rounded-3 shadow-sm border">
+    <h1 class="display-6 fw-bold text-primary">Dashboard</h1>
+    <p class="fs-5 text-secondary mb-0">
+        Hello, <strong>{{ user.get_full_name|default:user.username }}</strong>. You are logged in.
+    </p>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-bold">Account Information</div>
+    <ul class="list-group list-group-flush">
+        <li class="list-group-item"><strong>Username:</strong> {{ user.username }}</li>
+        <li class="list-group-item"><strong>Email:</strong> {{ user.email|default:"-" }}</li>
+        <li class="list-group-item"><strong>Student ID:</strong> {{ user.student_id|default:"-" }}</li>
+        <li class="list-group-item"><strong>Faculty:</strong> {{ user.faculty|default:"-" }}</li>
+        <li class="list-group-item">
+            <strong>Role(s):</strong>
+            {% for group in user.groups.all %}
+                <span class="badge bg-success">{{ group.name }}</span>
+            {% empty %}
+                {% if user.is_superuser %}<span class="badge bg-danger">Superuser</span>{% else %}<span class="text-muted">No role assigned</span>{% endif %}
+            {% endfor %}
+        </li>
+    </ul>
+</div>
+{% endblock %}
